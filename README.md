@@ -14,10 +14,16 @@
 2. **低飞**　从两个方向穿过桥拱，检查净空和相机碰撞。
 3. **俯瞰**　飞到城墙高度，确认能从街道走向看出桥通往哪里。
 
-## 公开进度
+## 源码 · 喷泉水柱
 
-目前先分享开发笔记。计划分批整理可独立运行的源码示例。私人构建、第三方角色模型、字体及贴图未包含在内。
+[r313_fountain_jets.gdshader](r313_fountain_jets.gdshader) 用 UV 控制水柱边缘和两端的透明度，用 TIME 驱动高光。弧线由网格决定，无需贴图。
+
+1. 在 Godot 4 中新建 MeshInstance3D，网格选 QuadMesh，尺寸设为 0.25 × 2 米。
+2. 新建 ShaderMaterial，把下载的着色器拖入 Shader 属性。正对平面观察，调整 Tint 的颜色和透明度。
+3. 在弧形条带上使用时，让 UV.x 横跨水柱，UV.y 沿水流方向递增。若高光逆流，反转纵向 UV。
+
+本次开放喷泉水柱着色器，采用 [GNU GPL 第 3 版](LICENSE)（GPL-3.0-only）。完整游戏工程、私人构建和第三方素材未包含在内。
 
 ## English
 
-Wind Letters is a third-person exploration project built with Godot 4. Walk along the canals, fly under stone arches, and navigate by the clock tower above the rooftops. This repository starts with development notes. No playable build or third-party assets are included.
+Wind Letters is a third-person flight exploration game built with Godot 4. This repository currently shares the fountain jet shader under GPL-3.0-only. Apply it to a QuadMesh with a ShaderMaterial to preview the highlights. No textures are required.
