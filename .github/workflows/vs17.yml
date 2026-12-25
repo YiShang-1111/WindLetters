@@ -40,13 +40,16 @@ jobs:
       - name: Verify startup with the bundled Windows executable
         shell: python
         run: |
-          import subprocess,pathlib,sys
+          import subprocess,pathlib,sys,time
+          started=time.monotonic()
           root=pathlib.Path('WindLetters_VS17').resolve()
           log=root/'startup.log'
-          result=subprocess.run([str(root/'WindLetters.exe'),'--headless','--log-file',str(log),'--quit-after','6'],cwd=root,timeout=120)
+          result=subprocess.run([str(root/'WindLetters.exe'),'--headless','--verbose','--max-fps','20','--log-file',str(log),'--quit-after','90'],cwd=root,timeout=120)
           output=log.read_text(encoding='utf8',errors='replace')
-          print(output[:2000])
-          if result.returncode or 'SCRIPT ERROR' in output or 'ERROR: Failed to load' in output or 'Godot Engine' not in output: sys.exit(1)
+          elapsed=time.monotonic()-started
+          print('Windows exit',result.returncode,'seconds',elapsed,'log bytes',len(output))
+          print(output[-1600:])
+          if result.returncode or 'SCRIPT ERROR' in output or 'ERROR: Failed to load' in output or 'Parse Error' in output or elapsed < 4.0: sys.exit(1)
       - uses: actions/upload-artifact@v4
         with:
           name: verified-vs17
