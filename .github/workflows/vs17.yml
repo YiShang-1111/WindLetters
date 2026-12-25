@@ -1,0 +1,83 @@
+name: Verify and publish VS17 for Windows
+on:
+  push:
+    paths: ['.github/workflows/vs17.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: windletters-vs17-release
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 14
+    steps:
+      - name: Assemble the uploaded archive and verify its original checksum
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import os, urllib.request, hashlib, time, zipfile, pathlib
+          chunks = """34e03b2d104b5bb0f6f0fdeb89172bbbf86337bd 918c4e38c368c25ad521ffdddbbfe2d696d779d3 d027f156a35c1a78e1c6e1cc5959ef01b046c0db 7630a403e795e97831db6fa9d99aba38c098c5c0 04f606f76aabdba15a5f2afab52edac721765054 e0d2f1a79bed1aea520cb316529297ca7e6796d7 c1341ab500f4f0b923b256e2bc659e15d87a7661 03dd06945a058a0698a05b23c75bdba0c7c763c1 c1714d5b667b0b92b218ab5b24ccb13b45cd5088 95fde7b013b6bc6fa7705757f22ab8bc3a10e6cb e1c6ff7328251b44a682d517243e7e62a8a625b8 21903bf4be7fb19a285c5e6be9f22fd1caf655ad da87d63c92b13bdb646e97b84a4e38c196ae8614 d2c3f09a09758adc1d838daab86527ca07b14bb6 23a70c674ce6405af1654e74c0434e6447fd6415 70df56da5fccb34d5393539725216d1bbe705c2d 87d4c5753169323272707b1c1a92be852bd0ab59 568b399eff3d3a9f0f71a7e3d923aa820e0422ee 65c4d750cf885befc346eb661533f77f492ecaab b8d9e51d34784c42d5fae805543bc59932e52fb6 45395a00442003c4d7c1da32a1b6164a7ea0b940 cbbafdad3a4174eaebed106677133e2348652dac b9a4b769a1f9d7ff94deb53dd9681a2d9aa7bdd1 cc043f210974ff070cdcfc7f282e3bb36cd50d9c 57265c6b85ce833cdf3ec9104aa5b31ac020aabc 579891df4211a457a87685e1f89ac8ae551ddafd 613aa3c4570c006a02770c7e4f7452ad4facea5e 71b3834ce62a7290eb36b01857f9b4cd37d6c873 79f39373bd20aa1c9d9d54e74f5a788030acb74f 3e357cac7bd24854d7b97346793feef178b44953 1484bc7454f2d1614d6efb53b058b510196f8657 08d06c768d7e37183ef6a8787f9c49ea466c1dbb de0004fa1ab3b63f14c6cca83b43301bd9b63bc0 4780f8f1bed02f2601dcb399d779f624e78b62f8 bab7c2aee102593c164674bc175853414c03d309 4d39b4d6a93666770692e4bb54392d5cfeee5494 4136db2e015a315dd4d598649dcce7ec39a9b526 f498035de3cf047cd2153ab3f8bd9b59c6f8b561 65745efecabf01929f1d88694d690c77f42212fa a04f5de1c4561a72dc6df6133d9094c5f2d0ffec 059e7ceab99dc99654047eeb5b10a52b4ec4bfc6 688159a9ded2512936347ed42540226b902de14a 832bc8a2b6d0dcbb3bdbdf8ae96176df9f8d8704 baa66bb3a6eeedfc24af4c852d14dc452654f70b 878745af41f42b4bdffdd4302cedeeeff026da44 84da94374dc5a63cf3c16232755e054eb37e8902""".split()
+          out = pathlib.Path('WindLetters_VS17_Windows.zip')
+          with out.open('wb') as f:
+              for i, sha in enumerate(chunks):
+                  url = 'https://api.github.com/repos/YiShang-1111/WindLetters/git/blobs/' + sha
+                  req = urllib.request.Request(url, headers={'Accept':'application/vnd.github.raw+json','Authorization':'Bearer '+os.environ['GH_TOKEN']})
+                  for attempt in range(4):
+                      try:
+                          with urllib.request.urlopen(req,timeout=60) as r: data=r.read()
+                          assert hashlib.sha1(('blob %d'%len(data)).encode()+bytes(1)+data).hexdigest()==sha
+                          break
+                      except Exception:
+                          if attempt==3: raise
+                          time.sleep(3*(attempt+1))
+                  f.write(data)
+                  print(i+1, 'of', len(chunks),flush=True)
+          assert hashlib.sha256(out.read_bytes()).hexdigest()=='845aaf2dc112b2437e3a22389d921b41d34dc182bc315a0ba428ee89527309b5'
+          with zipfile.ZipFile(out) as z:
+              assert z.testzip() is None
+              z.extractall()
+      - name: Verify startup with the bundled Windows executable
+        shell: python
+        run: |
+          import subprocess,pathlib,sys
+          root=pathlib.Path('WindLetters_VS17').resolve()
+          log=root/'startup.log'
+          result=subprocess.run([str(root/'WindLetters.exe'),'--headless','--log-file',str(log),'--quit-after','6'],cwd=root,timeout=120)
+          output=log.read_text(encoding='utf8',errors='replace')
+          print(output[:2000])
+          if result.returncode or 'SCRIPT ERROR' in output or 'ERROR: Failed to load' in output or 'Godot Engine' not in output: sys.exit(1)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-vs17
+          path: WindLetters_VS17_Windows.zip
+          retention-days: 1
+          compression-level: 0
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-vs17
+      - name: Publish the verified Windows archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          echo '845aaf2dc112b2437e3a22389d921b41d34dc182bc315a0ba428ee89527309b5  WindLetters_VS17_Windows.zip' | sha256sum -c -
+          cat > notes.md <<'EOF'
+          **《魔女之旅：风与来信》 · VS17 天空与云层**  
+          非官方同人游戏，Windows x64 免费试玩。
+
+          下载下方 **WindLetters_VS17_Windows.zip**，完整解压后双击 **WindLetters.exe**。请把同名 .pck 文件保留在程序旁边。已有存档可从「继续旅行」进入。
+
+          从东街起飞，按 **F** 骑上扫帚，按住 **空格** 升高，**W + Shift** 加速前进。试试按 **L** 切换光照，看看同一团云在黄昏和月夜的变化。
+
+          制作：亦觞。原作：白石定规《魔女之旅》。伊蕾娜常服、泳装、扫帚及艾姆妮西亚模型：残月孤生（模之屋）。模型仅随游戏提供，禁止提取、拆分或另行配布。游戏仅供个人非商业体验，禁止商业使用。第三方组件及仓库单独发布的着色器保留各自许可。
+
+          SHA-256 · `845aaf2dc112b2437e3a22389d921b41d34dc182bc315a0ba428ee89527309b5`
+          EOF
+          gh release create VS17 WindLetters_VS17_Windows.zip --target "$GITHUB_SHA" --title '风与来信 VS17 · 天空与云层 | Windows x64' --notes-file notes.md --latest
