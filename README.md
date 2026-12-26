@@ -22,7 +22,11 @@
 2. **低飞**　从两个方向穿过桥拱，检查净空和相机碰撞。
 3. **俯瞰**　飞到城墙高度，确认能从街道走向看出桥通往哪里。
 
-## 源码 · 喷泉水柱
+## 源码 · VS17
+
+[浏览 VS17 源码快照](source/VS17)：140 个 GDScript 文件、55 个 Shader 文件、2 个文本场景文件，均来自已发布的 VS17 试玩包中的原始文本源码。部分核心脚本仅存在编译后的字节码，未包含原始 Godot 工程配置及素材，因此本目录不能单独编译运行游戏。源码与上方试玩包为不同的发布物。
+
+### 喷泉水柱示例
 
 [r313_fountain_jets.gdshader](r313_fountain_jets.gdshader) 用 UV 控制水柱边缘和两端的透明度，用 TIME 驱动高光。弧线由网格决定，无需贴图。
 
@@ -30,8 +34,8 @@
 2. 新建 ShaderMaterial，把下载的着色器拖入 Shader 属性。正对平面观察，调整 Tint 的颜色和透明度。
 3. 在弧形条带上使用时，让 UV.x 横跨水柱，UV.y 沿水流方向递增。若高光逆流，反转纵向 UV。
 
-本次开放喷泉水柱着色器，采用 [GNU GPL 第 3 版](LICENSE)（GPL-3.0-only）。完整游戏工程未公开，试玩包与第三方素材不在此着色器许可范围内。
+本项目自有公开源码采用 [GNU GPL 第 3 版](LICENSE)（GPL-3.0-only）；第三方代码保留原许可（见 [第三方代码声明](source/VS17/THIRD_PARTY_NOTICES.md)）。完整可编译工程未公开，试玩包与第三方素材不在该源码许可范围内。
 
 ## English
 
-Wind Letters is a third-person flight exploration game built with Godot 4. This repository currently shares the fountain jet shader under GPL-3.0-only. Apply it to a QuadMesh with a ShaderMaterial to preview the highlights. No textures are required.
+Wind Letters is a third-person flight exploration game built with Godot 4. The [VS17 source snapshot](source/VS17) includes 140 GDScript files, 55 shaders and two text scenes. Project-owned source is GPL-3.0-only; third-party code retains its original licenses. The snapshot is not a complete buildable project. The Windows preview is available separately.

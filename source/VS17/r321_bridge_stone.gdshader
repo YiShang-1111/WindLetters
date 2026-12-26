@@ -1,0 +1,58 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_lambert, specular_disabled;
+// Surface kinds: 0 plain, 1 ashlar, 2 walkway, 3 timber, 4 amber pane,
+// 5 brass, 6 swallow-tail, 7 roof shingles, 8 cobbles, 9 lamp.
+uniform float sunset=0.;
+uniform float wind=0.;
+varying vec3 ws;
+float hash(vec2 q){
+ vec3 a=fract(q.xyx*vec3(.1031,.1030,.0973));
+ a+=dot(a,a.yzx+33.33);
+ return fract((a.x+a.y)*a.z);
+}
+uniform vec4 street_air=vec4(0.);
+void vertex(){
+	vec3 flow=transpose(mat3(MODEL_MATRIX))*vec3(street_air.x,0.,street_air.y);
+
+ ws=VERTEX;
+ if (abs(UV.x-6.)<.4){
+   // Slide along the facade and lift away from masonry.
+   vec2 n=normalize(NORMAL.xz+vec2(.00001));
+   vec2 lateral=flow.xz-n*dot(flow.xz,n);
+   VERTEX.xz+=lateral*(.079+.014*street_air.z)*UV.y;
+ }
+}
+void fragment(){
+ float k=floor(UV.x+.5);
+ vec3 c=COLOR.rgb;
+ vec2 st=UV2;
+ vec2 fw=max(vec2(.001),fwidth(st));
+ float lightFringe=pow(1.-abs(dot(VIEW,NORMAL)),2.);
+ float patina=.022*sin(st.x*3.91+sin(st.y*2.34)+st.y*1.20)+.014*sin(st.y*6.27-cos(st.x*3.37));
+ c*=1.+patina;
+ if (k==1.||k==2.||k==7.||k==8.) {
+  vec2 size=k==1. ? vec2(1.18,.552) : (k==2. ? vec2(.883,.63): (k==7. ? vec2(.34,.205):vec2(.50,.347)));
+  vec2 cells=st/size;
+  float row=floor(cells.y);
+  cells.x+=.5*mod(row,2.)+.133*hash(vec2(row,0.));
+  vec2 f=fract(cells);
+  vec2 gap=min(f,1.-f)*size;
+  float paint=hash(floor(cells))-.5;
+  float w=k==8.?.012:.009;
+  vec2 aa=fw*.64;
+  vec2 cov=(1.-smoothstep(vec2(w)-aa,vec2(w)+aa,gap))*min(vec2(1.),vec2(w)/aa);
+  float fade=1.-smoothstep(.069,.31,max(fw.x,fw.y));
+  float mortar=max(cov.x,cov.y);
+  c*=1.+fade*(paint*.105-mortar*.285);
+  if (k==7.) c*=1.-fade*.15*(1.-f.y)*(1.-f.y);
+ }
+ if(k==3.) c*=1.+.068*sin(st.x*17.+sin(st.y*2.9)+sin(8.*st.x))*(1.-smoothstep(.08,.26,fw.x));
+ if(k==6.) c*=1.+.074*sin(ws.x*3.94+ws.y*.50+wind*.57);
+ if(!OUTPUT_IS_SRGB) c=pow(max(vec3(0.),c),vec3(2.2));
+ ALBEDO=c;
+ EMISSION=c*(k==6.?.215:(k==2.||k==8.?.10:.155));
+ if(k==4.) EMISSION+=vec3(1.,.55,.19)*UV.y*sunset+vec3(.16,.23,.27)*lightFringe*(1.-sunset);
+ if(k==9.) EMISSION+=vec3(1.,.70,.29)*(.41+.81*sunset);
+ if(k==5.) EMISSION+=c*(.16+.185*lightFringe);
+ ROUGHNESS=k==5.?.41:.94;
+}
