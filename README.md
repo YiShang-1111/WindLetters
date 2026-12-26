@@ -24,7 +24,7 @@
 
 ## 源码 · VS17
 
-[浏览 VS17 源码快照](source/VS17)：140 个 GDScript 文件、55 个 Shader 文件、2 个文本场景文件，均来自已发布的 VS17 试玩包中的原始文本源码。部分核心脚本仅存在编译后的字节码，未包含原始 Godot 工程配置及素材，因此本目录不能单独编译运行游戏。源码与上方试玩包为不同的发布物。
+[浏览 VS17 源码快照](source/VS17)：144 个 GDScript 文件、55 个 Shader 文件、2 个文本场景文件。其中四个脚本从 V4 原始工程备份找回，重新导出的字节码与 VS17 完全一致；其余为试玩包原始文本。仍有四个核心脚本缺少原始源码，未包含原始 Godot 工程配置及素材，因此本目录不能单独编译运行游戏。源码与上方试玩包为不同的发布物。
 
 ### 喷泉水柱示例
 
@@ -38,4 +38,4 @@
 
 ## English
 
-Wind Letters is a third-person flight exploration game built with Godot 4. The [VS17 source snapshot](source/VS17) includes 140 GDScript files, 55 shaders and two text scenes. Project-owned source is GPL-3.0-only; third-party code retains its original licenses. The snapshot is not a complete buildable project. The Windows preview is available separately.
+Wind Letters is a third-person flight exploration game built with Godot 4. The [VS17 source snapshot](source/VS17) includes 144 GDScript files, 55 shaders and two text scenes, including four recovered original source files verified against VS17 bytecode. Project-owned source is GPL-3.0-only; third-party code retains its original licenses. The snapshot is not a complete buildable project. The Windows preview is available separately.

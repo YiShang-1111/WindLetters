@@ -1,0 +1,11 @@
+# Original V4 text source files (SHA-256)
+a5de20637ce1b749ce4c446bde12f86b197463ff53f4fb7ebe4ec7e68d6edffa  airstream.gd
+16024fdb75313084f077ccaf08d829808930172738d72b230a1ec5d42af27bf3  elaina.gd
+e38d20486c0abe1bb9352cff0282336e08196ce6e864f532baadd1989b76a4db  orbit_view.gd
+8298d47135ba8b62bb7e4f88a83476b7ba45a3001e804cc47ee5b12c9942f556  weather.gd
+
+# Corresponding VS17 GDScript bytecode SHA-256 (byte-identical when re-exported using Godot 4.8)
+bc585c5d646dfea6407542eb2b37cfc744ae61d7a4d84b7aa329cfbe10b853e4  airstream.gdc
+269a5c428d4f76ef62d34e63550669b8c65f08735089536f29d4c95cad99e877  elaina.gdc
+d1a871df18193406e3327280fa9c400b3cedb76280acc1fa0d613b8daf8afe79  orbit_view.gdc
+7fe1f5007ee87b9db2cb031c43efd9cf358b635a6692cd2337352dad41c8e924  weather.gdc
