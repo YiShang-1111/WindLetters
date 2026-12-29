@@ -1,0 +1,171 @@
+/* Sizes are in CSS pixels, independent of the game's render scale. */
+#wl-touch {
+  --wt-u: clamp(44px, min(14.2vh, 8.5vw), 68px);
+  --wt-side: clamp(12px, 3vw, 54px);
+  --wt-base: max(env(safe-area-inset-bottom, 0px), clamp(14px, 6vh, 48px));
+  --wt-top: max(env(safe-area-inset-top, 0px), 8px);
+  --wt-gold: #ffe2a3;
+  --wt-dark: rgba(17, 37, 55, .62);
+  --wt-stroke: rgba(255, 239, 201, .7);
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  font: 500 clamp(12px, 3.35vh, 15px)/1.2 "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #fff8e7;
+}
+#wl-touch [hidden], #wl-touch[hidden] { display: none !important; }
+#wl-touch *, #wl-touch *::before, #wl-touch *::after { box-sizing: border-box; }
+#wl-touch button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  text-shadow: 0 1px 3px #0c1c28;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#wl-touch svg {
+  pointer-events: none;
+  width: 1.42em;
+  height: 1.42em;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+#wl-touch .wt-toolbar, #wl-touch #wt-more {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid var(--wt-stroke);
+  box-shadow: 0 2px 9px #10243445;
+}
+#wl-touch .wt-toolbar {
+  top: var(--wt-top);
+  background: var(--wt-dark);
+  display: flex;
+  align-items: center;
+  border-radius: 24px;
+}
+#wl-touch .wt-toolbar button {
+  height: clamp(36px, 10vh, 44px);
+  padding: 0 1.15em;
+  gap: .36em;
+  border-radius: 24px;
+}
+#wl-touch .wt-toolbar::after {
+  content: "";
+  width: 1px;
+  height: 1.27em;
+  background: var(--wt-stroke);
+  order: 1;
+}
+#wl-touch .wt-toolbar [data-action="more"] { order: 2; }
+#wl-touch .wt-toolbar svg { width: 1.28em; color: var(--wt-gold); }
+#wl-touch #wt-more {
+  top: calc(var(--wt-top) + clamp(36px, 10vh, 44px) + 8px);
+  width: min(92vw, 348px);
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: rgba(16, 35, 52, .94);
+  border-radius: 16px;
+  gap: 3px;
+}
+#wl-touch #wt-more button {
+  height: clamp(36px, 12vh, 48px);
+  border-radius: 10px;
+  background: #f7e6bf10;
+}
+#wl-touch .wt-pad, #wl-touch .wt-flight {
+  position: absolute;
+  bottom: var(--wt-base);
+}
+#wl-touch .wt-pad {
+  left: max(var(--wt-side), env(safe-area-inset-left, 0px));
+  width: calc(2.32 * var(--wt-u));
+  height: calc(2.32 * var(--wt-u));
+  display: grid;
+  place-items: center;
+  background: rgba(17, 37, 55, .33);
+  border: 1px solid var(--wt-stroke);
+  border-radius: 50%;
+  box-shadow: 0 2px 12px #16273347, inset 0 0 12px #10233355;
+}
+#wl-touch .wt-pad::before {
+  content: "";
+  position: absolute;
+  inset: 15%;
+  border: 1px solid #fff4d144;
+  border-radius: 50%;
+}
+#wl-touch .wt-pad svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.6;
+}
+#wl-touch .wt-stick {
+  width: 44%;
+  height: 44%;
+  border-radius: 50%;
+  border: 1.5px solid #ffefc7;
+  background: rgba(224, 235, 228, .54);
+  box-shadow: inset 0 0 0 3px #fdf6d648, 0 2px 9px #0e1b2990;
+}
+#wl-touch .wt-active .wt-stick { background: #ffdf98c4; }
+#wl-touch .wt-flight {
+  right: max(var(--wt-side), env(safe-area-inset-right, 0px));
+  width: calc(3.56 * var(--wt-u));
+  height: calc(2.32 * var(--wt-u));
+}
+#wl-touch .wt-flight button {
+  position: absolute;
+  width: var(--wt-u);
+  height: var(--wt-u);
+  border-radius: 50%;
+  background: var(--wt-dark);
+  border: 1px solid var(--wt-stroke);
+  box-shadow: inset 0 0 0 2px #122a393a, 0 2px 8px #10233355;
+  flex-direction: column;
+  line-height: 1.1;
+}
+#wl-touch .wt-flight [data-code="KeyE"] { left: 0; top: 0; }
+#wl-touch .wt-flight [data-code="ShiftLeft"] { left: 0; bottom: 0; }
+#wl-touch .wt-flight [data-code="Space"] { right: 0; top: 0; }
+#wl-touch .wt-flight [data-code="ControlLeft"] { right: 0; bottom: 0; }
+#wl-touch .wt-flight [data-code="KeyF"] {
+  right: calc(1.15 * var(--wt-u));
+  bottom: calc(.53 * var(--wt-u));
+  width: calc(1.26 * var(--wt-u));
+  height: calc(1.26 * var(--wt-u));
+  box-shadow: 0 0 0 3px #ffe6ad4a, inset 0 0 9px #fff3bd26, 0 2px 7px #10233380;
+  color: var(--wt-gold);
+  border-color: var(--wt-gold);
+  background: rgba(24, 48, 65, .76);
+}
+#wl-touch .wt-flight [data-code="KeyF"] svg { width: 2.12em; height: 2.12em; }
+#wl-touch button.wt-active,
+#wl-touch .wt-flight button[aria-pressed="true"],
+#wl-touch button[aria-expanded="true"] {
+  background: #ffdf9aeb;
+  border-color: #fff1c4;
+  color: #1a3542;
+  text-shadow: none;
+}
+#wl-touch .wt-toolbar button[aria-expanded="true"] svg { color: inherit; }
+@media (orientation: portrait) {
+  #wl-touch { --wt-u: clamp(44px, 13vw, 64px); }
+}
