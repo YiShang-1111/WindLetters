@@ -59,6 +59,146 @@ window.wlFullscreen=()=>{
  else note('当前浏览器不支持全屏');
 };
 window.state='boot';
+// Generated from the runtime's exact first-visit shader pairs. Use the same WebGL2
+// context as the game and reuse only exact matches, never external shader binaries.
+const wlMaterialPack = {"name": "warm50.bin", "count": 400, "size": 275356, "sha": "7a3b3e08302f02f09488576924ab8de1582ccbcec00fb0e08f1a0f4653dfc1a8"};
+const wlTrace = (...args)=>{if(wlTest)console.log('[warm]',...args)};
+function wlSceneShader(source){
+ if(!source.startsWith('#version 300 es\n')||!source.includes('#define MAX_FORWARD_LIGHTS ')||!source.includes('DISABLE_LIGHT_AREA'))return source;
+ // This build contains directional and omni lights. No area, spot or baked maps.
+ let flags='';
+ for(const name of ['DISABLE_LIGHT_AREA','DISABLE_LIGHT_SPOT','DISABLE_LIGHTMAP']){
+  if(!source.includes('#define '+name))flags+='#define '+name+'\n';
+ }
+ return flags ? source.replace('#version 300 es\n','#version 300 es\n'+flags) : source;
+}
+function wlCanWarm(){
+ if(wlPhone||(navigator.deviceMemory||8)<6||(navigator.hardwareConcurrency||4)<4)return false;
+ try{if(sessionStorage.getItem('wl-skip-warm')==='1')return false}catch{}
+ return true
+}
+let warmSources;
+async function fetchSources(){
+ if(!wlCanWarm()||!window.DecompressionStream||!window.crypto?.subtle)return;
+ const res=await fetch(wlMaterialPack.name);
+ if(!res.ok)return;
+ const buf=await res.arrayBuffer();
+ if(buf.byteLength!==wlMaterialPack.size||await digest(buf)!==wlMaterialPack.sha)return;
+ const packed=new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+ const list=await new Response(packed).json();
+ if(!wlWarmIssued)warmSources=list;
+}
+let wlWarmIssued=false,wlPool=null;
+// Store pairs by exact source strings, only for scene programs from this context.
+// WebGL still receives ordinary shader compilation requests and owns all resources.
+function wlSubmit(gl,shader,raw){
+ const source=wlSceneShader(raw);
+ gl.shaderSource(shader,source);
+ if(wlPool&&wlPool.gl===gl)wlPool.code.set(shader,source)
+}
+function wlAttach(gl,program,shader){
+ gl.attachShader(program,shader);
+ if(!wlPool||wlPool.gl!==gl)return;
+ let pair=wlPool.attachments.get(program);
+ if(!pair)wlPool.attachments.set(program,pair=[]);
+ pair.push(wlPool.code.get(shader));
+}
+function wlLink(gl,table,id){
+ const original=table[id];
+ const pool=wlPool;
+ if(pool&&pool.gl===gl){
+  const pair=pool.attachments.get(original);
+  if(pair&&pair.length===2){
+   const [a,b]=pair;
+   const [vs,key]=pool.lookup.has(a)?[a,b]:[b,a];
+   const m=pool.lookup.get(vs);
+   const cached=m?.get(key);
+   if(cached){
+    m.delete(key);
+    if(!m.size)pool.lookup.delete(vs);
+    if(gl.getProgramParameter(cached,gl.LINK_STATUS)){
+     // Preserve the engine's numeric handle and uniform bookkeeping.
+     Object.assign(cached,original);
+     table[id]=cached;
+     pool.live.delete(cached);
+     gl.deleteProgram(original);
+     pool.hits++;
+     if(!pool.live.size)releaseMaterials();
+     return cached
+    }
+   }
+  }
+ }
+ gl.linkProgram(original);
+ return original
+}
+function releaseMaterials(){
+ const pool=wlPool;
+ if(!pool)return;
+ wlPool=null;
+ clearTimeout(pool.timeout);
+ wlTrace('matched',pool.hits,'unused',pool.live.size);
+ for(const p of pool.live)pool.gl.deleteProgram(p);
+ pool.live.clear();
+ pool.lookup.clear()
+}
+// Keep only the few flight and gate pairs encountered after the player can move.
+function wlAfterStart(){
+ const pool=wlPool;
+ if(!pool||pool.playing)return;
+ pool.playing=true;
+ wlTrace('at start',pool.hits,'pending',pool.live.size);
+ if(pool.live.size>48||pool.hits===0)releaseMaterials();
+ else{
+  // Drop transient references retained by live shader handles during startup.
+  pool.code=new WeakMap();
+  pool.attachments=new WeakMap()
+ }
+}
+canvas.addEventListener('webglcontextlost',()=>{
+ if(wlWarmIssued){
+  try{sessionStorage.setItem('wl-skip-warm','1')}catch{}
+  releaseMaterials()
+ }
+});
+function warmMaterials(){
+ if(wlWarmIssued)return;
+ wlWarmIssued=true;
+ const provider=warmSources;warmSources=null;
+ if(!provider)return;
+ const gl=canvas.getContext('webgl2');
+ const ext=gl?.getExtension('KHR_parallel_shader_compile');
+ if(!ext||gl.isContextLost())return;
+ const [text,programs]=provider;
+ const pool={gl,live:new Set(),lookup:new Map(),code:new WeakMap(),attachments:new WeakMap(),hits:0};
+ const start=performance.now();
+ wlPool=pool;
+ try{
+  for(const parts of programs){
+   const p=gl.createProgram();
+   if(!p)break;
+   pool.live.add(p);
+   const pair=parts.map(ids=>wlSceneShader(ids.map(id=>text[id]).join('')));
+   for(let i=0;i<2;i++){
+    const shader=gl.createShader(i?gl.FRAGMENT_SHADER:gl.VERTEX_SHADER);
+    if(!shader)throw Error('WebGL memory');
+    try{
+     gl.shaderSource(shader,pair[i]);
+     gl.compileShader(shader);
+     gl.attachShader(p,shader);
+    }finally{gl.deleteShader(shader)}
+   }
+   gl.linkProgram(p);
+   let map=pool.lookup.get(pair[0]);
+   if(!map)pool.lookup.set(pair[0],map=new Map());
+   map.set(pair[1],p)
+  }
+  gl.flush();
+  wlTrace('submitted',pool.live.size,performance.now()-start);
+  pool.timeout=setTimeout(releaseMaterials,180000)
+ }catch(e){releaseMaterials();wlTrace('fallback',String(e))}
+}
+fetchSources().catch(()=>{});
 let tipTimer;
 const note=s=>{$('tip').textContent=s;$('tip').hidden=false;clearTimeout(tipTimer);tipTimer=setTimeout(()=>$('tip').hidden=true,4400)};
 const end=(message,desc)=>{
@@ -68,11 +208,13 @@ const end=(message,desc)=>{
 $('retry').onclick=()=>location.reload();
 window.wlState=s=>{
  if(wlTest)console.log('WL state '+s);
+ if(s==='play')wlAfterStart();
+ if(s==='loading'&&!wlWarmIssued)try{warmMaterials()}catch(e){wlTrace('fallback',String(e))}
  if(s!=='play')wlPanel(false);document.body.dataset.screen=s;window.state=s;wlX=wlY=0;WindTouch.setPlaying(s==='play');
  loader.hidden=s!=='loading';
  if(s==='loading'){
   loader.classList.add('busy');$('message').textContent='正在准备魔法使之国的街巷与天空';
-  $('number').textContent='';$('note').textContent='首次编译画面可能需要一两分钟。请留在当前页面，等待旅程开始。';
+  $('number').textContent='';$('note').textContent='首次进入会准备街景、光影和飞行效果，请保持页面打开。';
  }
  if(s==='play'){canvas.focus();note(wlPhone?'左侧移动 · 右侧滑动转向 · 轻触扫帚骑乘':'点击画面锁定视角 · F 骑扫帚 · Esc 松开鼠标或返回菜单')}
  else { $('tip').hidden=true;if(document.pointerLockElement)document.exitPointerLock(); }
